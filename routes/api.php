@@ -22,6 +22,17 @@ Route::get('/settings', function () {
     });
 });
 
+Route::get('/brands', function () {
+    return Cache::remember('brands_list', 3600, function() {
+        return Perfume::select('brand', DB::raw('count(*) as perfumes_count'))
+            ->whereNotNull('brand')
+            ->where('brand', '!=', '')
+            ->groupBy('brand')
+            ->orderBy('brand', 'asc')
+            ->get();
+    });
+});
+
 Route::get('/perfumes', function (Request $request) {
     $q = $request->query('search');
     if ($q) {

@@ -49,6 +49,7 @@
         <div class="nav-right">
             <div class="nav-links">
                 <a href="/" class="nav-link">Home</a>
+                <a href="/brands" class="nav-link">Brands</a>
                 <a href="/blog" class="nav-link">Blog</a>
                 <a href="/merch" class="nav-link">Our Merch</a>
             </div>

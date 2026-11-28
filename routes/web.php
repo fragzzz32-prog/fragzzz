@@ -43,6 +43,15 @@ Route::get('/{any}', function (Request $request, $any) {
     } elseif ($any === 'merch') {
         $title = 'Our Merch - Fragzzz';
         $description = 'Shop official Fragzzz merchandise and support our community.';
+    } elseif ($any === 'brands') {
+        $b = $request->query('name');
+        if ($b) {
+            $title = $b . ' Perfumes - Fragzzz';
+            $description = "Browse all luxury perfumes and dupes from {$b}.";
+        } else {
+            $title = 'All Brands - Fragzzz';
+            $description = 'Explore luxury perfume brands and find their best affordable dupes.';
+        }
     }
 
     return view('welcome', [

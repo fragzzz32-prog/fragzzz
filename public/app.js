@@ -117,6 +117,7 @@ const App = {
 
         if (path === '/' || path === '/index.html') await this.renderHome();
         else if (path === '/search') await this.renderSearch(params.get('q'));
+        else if (path === '/brands') await this.renderBrands(params.get('name'));
         else if (path === '/perfume') await this.renderPerfume(params.get('id'));
         else if (path === '/blog') await this.renderBlogList();
         else if (path === '/blog/post') await this.renderBlogPost(params.get('id'));
@@ -489,6 +490,96 @@ const App = {
         `;
 
         this.updateMetadata('Our Merch', 'Shop official Fragzzz merchandise and support our community.');
+    },
+
+    async renderBrands(brandName) {
+        if (brandName) {
+            return this.renderBrandPerfumes(brandName);
+        }
+
+        let brands = await API.get('brands');
+        
+        let brandsHTML = '';
+        if (!brands || brands.length === 0) {
+            brandsHTML = '<div class="card"><p>No brands found.</p></div>';
+        } else {
+            brandsHTML = `
+                <div class="mb-4">
+                    <input type="text" id="brand-filter-input" placeholder="Search brand name (e.g. Dior, Chanel, Creed)..." 
+                           style="width: 100%; max-width: 500px; padding: 12px 16px; border: 3px solid #000; border-radius: 8px; font-size: 1rem; font-weight: 600; box-shadow: var(--shadow-solid);"
+                           oninput="App.filterBrandCards(this.value)">
+                </div>
+                <div class="grid" id="brands-grid" style="grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 15px;">
+                    ${brands.map(b => `
+                        <a href="/brands?name=${encodeURIComponent(b.brand)}" class="card brand-card" style="padding: 20px; display: flex; flex-direction: column; justify-content: space-between; text-align: center; border-radius: 8px; cursor: pointer; text-decoration: none;" data-brand-name="${this.escapeHTML(b.brand).toLowerCase()}">
+                            <h3 style="font-size: 1.25rem; font-weight: 800; margin-bottom: 8px; word-break: break-word;">${this.escapeHTML(b.brand)}</h3>
+                            <span class="badge" style="background: var(--secondary-color); font-weight: 700; align-self: center;">${b.perfumes_count} Perfume${b.perfumes_count > 1 ? 's' : ''}</span>
+                        </a>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        this.contentDiv.innerHTML = `
+            <div style="text-align: center; margin-bottom: 30px;">
+                <h1 style="font-size: 2.5rem; background: var(--secondary-color); display: inline-block; padding: 8px 24px; border: var(--border-width) solid var(--border-color); box-shadow: var(--shadow-solid);">Browse by Brand</h1>
+                <p style="margin-top: 15px; font-weight: 600; font-size: 1.1rem;">Select a brand to discover all its luxury fragrances and affordable dupes.</p>
+            </div>
+            ${brandsHTML}
+        `;
+
+        this.updateMetadata('Brands - Luxury Fragrance Brands', 'Browse luxury perfume brands and find the best affordable dupes.');
+    },
+
+    filterBrandCards(searchTerm) {
+        const query = (searchTerm || '').trim().toLowerCase();
+        const cards = document.querySelectorAll('#brands-grid .brand-card');
+        cards.forEach(card => {
+            const name = card.getAttribute('data-brand-name') || '';
+            if (name.includes(query)) {
+                card.style.display = 'flex';
+            } else {
+                card.style.display = 'none';
+            }
+        });
+    },
+
+    async renderBrandPerfumes(brandName) {
+        let perfumes = await API.get('perfumes');
+        const bLower = brandName.toLowerCase();
+        const results = perfumes.filter(p => (p.brand || '').toLowerCase() === bLower);
+
+        let resultsHTML = '';
+        if (results.length === 0) {
+            resultsHTML = `<div class="card"><p>No perfumes found for brand "${this.escapeHTML(brandName)}".</p></div>`;
+        } else {
+            resultsHTML = `<div class="grid">` + results.map(p => `
+                <div class="card" style="display: flex; flex-direction: column;">
+                    <div style="height: 300px; width: 100%; border: 3px solid #000; border-radius: 8px; overflow: hidden; margin-bottom: 15px; background: #fff;">
+                        <img src="${p.image || 'https://via.placeholder.com/300'}" style="width: 100%; height: 100%; object-fit: contain;" alt="${this.escapeHTML(p.name)}" loading="lazy">
+                    </div>
+                    <h3>${this.escapeHTML(p.name)}</h3>
+                    <p style="font-size: 0.95rem; color: #555;">by <strong style="color: #000;">${this.escapeHTML(p.brand)}</strong></p>
+                    <div style="margin-top: 15px;">
+                        <a href="/perfume?id=${p.id}" class="btn btn-primary" style="width: 100%;">View ${p.dupes && p.dupes.length ? p.dupes.length : 0} Dupes</a>
+                    </div>
+                </div>
+            `).join('') + `</div>`;
+        }
+
+        this.contentDiv.innerHTML = `
+            <div style="margin-bottom: 25px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+                <a href="/brands" class="btn" style="padding: 6px 16px; font-size: 0.85rem;">&larr; All Brands</a>
+                <span class="badge" style="font-size: 0.9rem;">${results.length} Fragrance${results.length > 1 ? 's' : ''}</span>
+            </div>
+            <div style="margin-bottom: 30px;">
+                <h1 style="font-size: 2.3rem; margin-bottom: 5px;">${this.escapeHTML(brandName)}</h1>
+                <p style="font-weight: 600; color: #555;">Explore all fragrances and affordable alternative dupes by ${this.escapeHTML(brandName)}.</p>
+            </div>
+            ${resultsHTML}
+        `;
+
+        this.updateMetadata(`${brandName} Perfumes & Dupes`, `Browse perfumes by ${brandName} and explore affordable dupes and alternatives.`);
     },
 
     // --- ADMIN PAGES ---
